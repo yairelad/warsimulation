@@ -451,7 +451,16 @@ export function createRenderer(canvas, world, systems, iconImages = null) {
     }
     // ships that fire SM-3 (schematic areas), when this round uses them
     if (scene.layers.interceptors && scene.shipAreas) {
-      for (const q of systems.LAUNCH_AREAS.ship) { const p = P(q[0], q[1]); if (p[2]) icon('ship', '#c9e7ff', p[0], p[1], 16); }
+      systems.LAUNCH_AREAS.ship.forEach((q, i) => {
+        // the Eastern Med ship is already drawn as the Aegis radar: don't draw it twice
+        const ae = systems.SENSORS.aegis;
+        if (ae && distKm(q, [ae.lon, ae.lat]) < 150) return;
+        const p = P(q[0], q[1]);
+        if (!p[2]) return;
+        const on = (scene.selected && scene.selected.kind === 'ship' && scene.selected.id === String(i)) || scene.hoverId === String(i) && scene.hoverKind === 'ship';
+        icon('ship', on ? '#ffffff' : '#c9e7ff', p[0], p[1], on ? 19 : 16);
+        hits.push({ x: p[0], y: p[1], kind: 'ship', id: String(i), prio: 1 });
+      });
     }
   }
 

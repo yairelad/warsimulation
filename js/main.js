@@ -11,6 +11,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DIR_SIDE = { 'IR>IL': 'IR', 'IR>GULF': 'IR', 'IR>TR': 'IR', 'IR>IO': 'IR', 'IL>IR': 'IL', 'US>IR': 'US' };
 const DIR_TEXT = { 'IR>IL': 'Iran → Israel', 'IR>GULF': 'Iran → Gulf', 'IR>TR': 'Iran → (over Turkey)', 'IR>IO': 'Iran → Indian Ocean', 'IL>IR': 'Israel → Iran', 'US>IR': 'US → Iran' };
+const SHIP_AREAS = ['Eastern Mediterranean', 'Red Sea', 'Arabian Sea', 'Indian Ocean'];
 const FATE_TEXT = { intercepted: 'Intercepted', impact: 'Impact', notEngaged: 'Not engaged — predicted to fall in open ground', failed: 'Failed in flight' };
 
 const SPEEDS = [
@@ -342,8 +343,8 @@ function hoverAt(x, y) {
   tip.style.top = (y + 14 + th > innerHeight - 8 ? y - th - 10 : y + 14) + 'px';
 }
 function setHover(h) {
-  const nh = { wave: state.hover.wave, site: h?.kind === 'site' ? h.id : null, track: h?.kind === 'track' ? h.id : null, id: h ? h.id : null };
-  if (nh.site !== state.hover.site || nh.track !== state.hover.track || nh.id !== state.hover.id) { state.hover = nh; bump(); }
+  const nh = { wave: state.hover.wave, site: h?.kind === 'site' ? h.id : null, track: h?.kind === 'track' ? h.id : null, id: h ? h.id : null, kind: h ? h.kind : null };
+  if (nh.site !== state.hover.site || nh.track !== state.hover.track || nh.id !== state.hover.id || nh.kind !== state.hover.kind) { state.hover = nh; bump(); }
 }
 
 function tipHTML(h) {
@@ -362,6 +363,7 @@ function tipHTML(h) {
     return `<b>${esc(s.name)}</b><br><span class="k">${{ impact: 'Reported impact site', debris: 'Debris / shrapnel casualties', target: 'Struck target', context: 'Location of note' }[s.kind]}${n ? ` · ${n} drawn hit${n > 1 ? 's' : ''}` : ''}</span>
       <span class="hint">Click for details · double-click to zoom</span>`;
   }
+  if (h.kind === 'ship') return `<b>US Navy destroyer — ${SHIP_AREAS[+h.id]} (schematic)</b><br><span class="k">Fires SM-3 interceptors; area is notional</span><span class="hint">Click for details</span>`;
   const s = SYS.SENSORS[h.id];
   return `<b>${esc(s.name)}</b><br><span class="k">Schematic coverage ${s.rangeKm} km${s.width < 360 ? `, ${s.width}° sector` : ''}</span><span class="hint">Click for details</span>`;
 }
@@ -385,7 +387,7 @@ function select(h) {
 function zoomToSelected() {
   const sel = state.selected; if (!sel) return;
   const p = placeOf(sel); if (!p) return;
-  renderer.flyTo(p[0], p[1], sel.kind === 'sensor' ? SYS.SENSORS[sel.id].rangeKm * 2.6 : sel.kind === 'track' ? 600 : 120);
+  renderer.flyTo(p[0], p[1], sel.kind === 'sensor' ? SYS.SENSORS[sel.id].rangeKm * 2.6 : sel.kind === 'track' ? 600 : sel.kind === 'ship' ? 900 : 120);
 }
 
 function switchView(v) {
@@ -437,6 +439,7 @@ function toggleTimeline() {
 function placeOf(sel) {
   if (sel.kind === 'site') { const s = state.round.sites.find((x) => x.id === sel.id); return s && [s.lon, s.lat]; }
   if (sel.kind === 'sensor') { const s = SYS.SENSORS[sel.id]; return [s.lon, s.lat]; }
+  if (sel.kind === 'ship') return SYS.LAUNCH_AREAS.ship[+sel.id];
   if (sel.kind === 'track') { const tr = state.trackById.get(sel.id); return tr && (state.t < tr.tEnd ? trackState(tr, state.t).pos : tr.endPos); }
   return null;
 }
@@ -632,7 +635,7 @@ function loop(now) {
     const selTrack = state.selected?.kind === 'track' ? state.selected.id : null;
     const scene = {
       round: state.round, tracks: state.tracks, active, t, layers: state.layers, selected: state.selected,
-      siteFirstHit: state.siteFirstHit, siteReveal: state.siteReveal, origins: state.origins, hoverId: state.hover.id, shipAreas: state.shipAreas,
+      siteFirstHit: state.siteFirstHit, siteReveal: state.siteReveal, origins: state.origins, hoverId: state.hover.id, hoverKind: state.hover.kind, shipAreas: state.shipAreas,
       highlight: {
         wave: state.hover.wave || state.selWave,
         site: state.hover.site || (state.selected?.kind === 'site' ? state.selected.id : null),
@@ -826,6 +829,13 @@ function renderDetail() {
     setHTML(el, `<h4>${esc(s.name)}</h4>${btns(zoomBtn)}<div class="kv"><span>Discipline</span><span style="color:${d.color}">${esc(d.name)}</span>
       <span>Drawn range</span><span>${s.rangeKm} km${s.width < 360 ? `, ${s.width}° sector` : ''}</span></div>
       <p>${esc(s.note)}</p><p class="src">Schematic position and coverage. ${srcLinks(s.source)}</p>`);
+  } else if (sel.kind === 'ship') {
+    const n = state.tracks.filter((x) => x.interceptor === 'sm3' && x.fate === 'intercepted' && state.t >= x.tEnd && distKm(x.launcher, SYS.LAUNCH_AREAS.ship[+sel.id]) < 200).length;
+    setHTML(el, `<h4>US Navy destroyer — ${SHIP_AREAS[+sel.id]}</h4>${btns(zoomBtn)}
+      <div class="kv"><span>Interceptor</span><span>${esc(SYS.INTERCEPTORS.sm3.name)}</span><span>Layer</span><span>${esc(SYS.INTERCEPTORS.sm3.tier)}</span>
+      <span>Drawn kills so far</span><span>${n}</span></div>
+      <p>Each SM-3 kill is drawn from the nearest of these schematic ship areas. Real ship positions were not published.</p>
+      <p class="src">Schematic position. ${srcLinks(SYS.INTERCEPTORS.sm3.source)}</p>`);
   } else if (sel.kind === 'track') {
     const tr = state.trackById.get(sel.id);
     if (!tr) { setHTML(el, ''); return; }
