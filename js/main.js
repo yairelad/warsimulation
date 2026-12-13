@@ -25,7 +25,8 @@ const state = {
   layers: Object.fromEntries(LAYERS.map(([k, , v]) => [k, v])), selected: null,
   hover: { wave: null, site: null, track: null, id: null }, selWave: null, measuring: false, measure: null, follow: false, cursor: null,
   feed: [], feedShown: -1, tagsOn: new Set(Object.keys(SYS.DISCIPLINES)), siteFirstHit: {}, siteReveal: {},
-  panels: { left: true, right: true }, ver: 0,
+  panels: { left: true, right: true }, ver: 0, mobile: false, sheetState: 'peek', sheetTab: 'now', scrubbing: false,
+  autoCam: false, lastToastWave: null, hlFilter: null,
   trackById: new Map(), waveById: new Map(), waveTracks: new Map(), origins: new Set(),
 };
 let renderer, timeline;
@@ -44,9 +45,10 @@ async function boot() {
   ]);
   renderer = createRenderer($('#map'), { c50, c110 }, SYS);
   buildChrome();
-  const narrow = innerWidth < 760;
-  state.panels.left = innerWidth >= 1280; state.panels.right = !narrow;
-  applyPanels();
+  state.panels.left = innerWidth >= 1280; state.panels.right = true;
+  state.autoCam = MQ.matches; $('#autoCam').checked = state.autoCam;
+  applyLayout();
+  MQ.addEventListener('change', applyLayout);
   renderer.resize();
   new ResizeObserver(() => { renderer.resize(); updateInsets(); bump(); }).observe($('#map'));
   new ResizeObserver(() => updateInsets()).observe($('#dock'));
@@ -56,13 +58,95 @@ async function boot() {
   requestAnimationFrame(loop);
 }
 
-function updateInsets() {
-  const narrow = innerWidth < 760;
-  const top = $('#toolbar').getBoundingClientRect().bottom + 10;
+// ---------- responsive layout: side drawers on wide screens, one bottom sheet on phones
+const MQ = window.matchMedia('(max-width: 760px)');
+const PEEK = 46;
+function applyLayout() {
+  const m = MQ.matches;
+  state.mobile = m;
+  document.body.classList.toggle('mobile', m);
+  $('#sheet').hidden = !m;
+  const pane = (k) => $(`#sheetBody [data-pane=${k}]`);
+  if (m) {
+    pane('now').append($('#secSelected'), $('#secChain'), $('#secLayerUse'));
+    pane('waves').append($('#secWaves'));
+    pane('feed').append($('#secFeed'));
+    pane('about').append($('#roundInfo'), $('#secStats'));
+    setSheetTab(state.sheetTab); setSheet(state.sheetState);
+  } else {
+    $('#leftDrawer').append($('#roundInfo'), $('#secWaves'), $('#secStats'));
+    $('#rightDrawer').append($('#secSelected'), $('#secChain'), $('#secLayerUse'), $('#secFeed'));
+    document.documentElement.style.removeProperty('--sheetH');
+  }
+  applyPanels(); updateInsets(); renderDetail(); bump();
+}
+function sheetHeights() {
   const dockH = $('#dock').getBoundingClientRect().height;
-  const l = state.panels.left && !narrow ? $('#leftDrawer').offsetWidth + 20 : 0;
-  const r = state.panels.right && !narrow ? $('#rightDrawer').offsetWidth + 20 : 0;
-  renderer.setInsets({ l, r, t: top, b: dockH + 20 });
+  return { peek: PEEK, half: Math.round(innerHeight * 0.46), full: Math.max(PEEK, innerHeight - dockH - 64) };
+}
+function setSheet(st, h) {
+  state.sheetState = st;
+  const H = h ?? sheetHeights()[st];
+  document.documentElement.style.setProperty('--sheetH', H + 'px');
+  $('#sheet').dataset.state = st;
+}
+function setSheetTab(tab) {
+  state.sheetTab = tab;
+  for (const b of $('#sheetTabs').children) b.setAttribute('aria-selected', b.dataset.tab === tab);
+  for (const d of $('#sheetBody').children) d.classList.toggle('on', d.dataset.pane === tab);
+}
+/** On phones, bring the "Now" tab up so a selection is visible. */
+function showNowOnPhone() {
+  if (!state.mobile) return;
+  setSheetTab('now');
+  if (state.sheetState === 'peek') setSheet('half');
+  $('#sheetBody').scrollTop = 0;
+}
+function initSheet() {
+  const sheet = $('#sheet');
+  let drag = null, ignoreClick = false;
+  const down = (e) => {
+    drag = { y: e.clientY, h: sheet.getBoundingClientRect().height, moved: false, onGrip: !!e.target.closest('#sheetGrip') };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e) => {
+    if (!drag) return;
+    const dy = drag.y - e.clientY;
+    if (Math.abs(dy) > 6) drag.moved = true;
+    if (!drag.moved) return;
+    const hs = sheetHeights();
+    sheet.classList.add('dragging');
+    document.documentElement.style.setProperty('--sheetH', Math.max(hs.peek, Math.min(hs.full, drag.h + dy)) + 'px');
+  };
+  const up = (e) => {
+    if (!drag) return;
+    sheet.classList.remove('dragging');
+    if (drag.moved) {
+      const h = sheet.getBoundingClientRect().height, hs = sheetHeights();
+      const best = Object.entries(hs).sort((a, b) => Math.abs(a[1] - h) - Math.abs(b[1] - h))[0][0];
+      setSheet(best); ignoreClick = true; setTimeout(() => { ignoreClick = false; }, 0);
+    } else if (drag.onGrip) setSheet({ peek: 'half', half: 'full', full: 'peek' }[state.sheetState]);
+    drag = null;
+  };
+  for (const el of [$('#sheetGrip'), $('#sheetTabs')]) {
+    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  }
+  $('#sheetTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || ignoreClick) return;
+    if (b.dataset.tab === state.sheetTab && state.sheetState !== 'peek') { setSheet('peek'); return; }
+    setSheetTab(b.dataset.tab);
+    if (state.sheetState === 'peek') setSheet('half');
+  });
+}
+
+function updateInsets() {
+  const m = state.mobile;
+  const top = $('#toolbar').getBoundingClientRect().bottom + (m ? 6 : 10);
+  const dockH = $('#dock').getBoundingClientRect().height;
+  const l = state.panels.left && !m ? $('#leftDrawer').offsetWidth + 20 : 0;
+  const r = state.panels.right && !m ? $('#rightDrawer').offsetWidth + 20 : 0;
+  renderer.setInsets({ l, r, t: top, b: dockH + (m ? PEEK + 8 : 20) });
   const st = document.documentElement.style;
   st.setProperty('--insetL', l + 'px'); st.setProperty('--insetR', r + 'px');
   st.setProperty('--insetT', top + 'px'); st.setProperty('--dockH', dockH + 'px');
@@ -74,8 +158,8 @@ function applyPanels() {
   $('#rightBtn').setAttribute('aria-pressed', state.panels.right);
 }
 function togglePanel(side, on = !state.panels[side]) {
+  if (state.mobile) return;
   state.panels[side] = on;
-  if (innerWidth < 760 && on) state.panels[side === 'left' ? 'right' : 'left'] = false;
   applyPanels(); updateInsets();
 }
 
@@ -87,8 +171,30 @@ function buildChrome() {
   $('#presetSeg').innerHTML = Object.entries(PRESET_NAMES).map(([k, n]) => `<button data-p="${k}">${n}</button>`).join('');
   $('#presetSeg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; renderer.setPreset(b.dataset.p); syncSeg(); };
 
-  $('#layers').innerHTML = LAYERS.map(([k, n]) => `<label><input type="checkbox" data-k="${k}" ${state.layers[k] ? 'checked' : ''}> ${n}</label>`).join('');
-  $('#layers').onchange = (e) => { state.layers[e.target.dataset.k] = e.target.checked; bump(); };
+  $('#layers').innerHTML = LAYERS.map(([k, n]) => `<label><input type="checkbox" data-k="${k}" ${state.layers[k] ? 'checked' : ''}> ${n}</label>`).join('')
+    + '<hr><label title="While playing, the camera glides to each new wave"><input type="checkbox" id="autoCam"> Camera flies to each new wave</label>';
+  $('#layers').onchange = (e) => {
+    if (e.target.id === 'autoCam') { state.autoCam = e.target.checked; return; }
+    state.layers[e.target.dataset.k] = e.target.checked; bump();
+  };
+  initSheet();
+  // phone scrubber
+  const scrub = $('#scrubIn');
+  scrub.addEventListener('pointerdown', () => { state.scrubbing = true; });
+  scrub.addEventListener('pointerup', () => { state.scrubbing = false; });
+  scrub.addEventListener('input', () => seek(state.t0 + (+scrub.value / 1000) * (state.t1 - state.t0)));
+  // kill-chain and interceptor rows highlight matching tracks on the map
+  $('#chain').addEventListener('click', (e) => { const el = e.target.closest('[data-f]'); if (el) toggleFilter(el.dataset.f); });
+  $('#layerUse').addEventListener('click', (e) => { const el = e.target.closest('[data-f]'); if (el) toggleFilter(el.dataset.f); });
+  $('#toast').addEventListener('click', (e) => {
+    const a = e.target.closest('button')?.dataset.act; if (!a) return;
+    const id = $('#toast').dataset.wave;
+    if (a === 'show') focusWave(state.waveById.get(id), true);
+    if (a === 'details') { selectWave(id, false); showNowOnPhone(); }
+    hideToast();
+  });
+  $('#toast').addEventListener('pointerenter', () => clearTimeout(toastTimer));
+  $('#toast').addEventListener('pointerleave', () => { toastTimer = setTimeout(hideToast, 2500); });
   $('#layersBtn').onclick = (e) => { e.stopPropagation(); const p = $('#layers'); p.hidden = !p.hidden; $('#layersBtn').setAttribute('aria-expanded', !p.hidden); };
   document.addEventListener('click', (e) => { if (!e.target.closest('.pop')) { $('#layers').hidden = true; $('#layersBtn').setAttribute('aria-expanded', false); } });
 
@@ -146,6 +252,7 @@ function buildChrome() {
   const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   let moveQueued = null;
   canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return; // no hover on touch screens; a tap selects
     // coalesce to one hover update per frame
     if (!moveQueued) requestAnimationFrame(() => { const ev = moveQueued; moveQueued = null; hoverAt(...local(ev)); });
     moveQueued = e;
@@ -177,7 +284,7 @@ function buildChrome() {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-    else if (k === 'Escape') { $('#guide').hidden = true; setMeasuring(false); setFollow(false); select(null); }
+    else if (k === 'Escape') { $('#guide').hidden = true; setMeasuring(false); setFollow(false); select(null); setFilter(null); hideToast(); }
     else if (k === '+' || k === '=') renderer.zoomBy(1.8);
     else if (k === '-' || k === '_') renderer.zoomBy(1 / 1.8);
     else if (k === '0') renderer.setPreset(renderer.preset);
@@ -261,7 +368,8 @@ function select(h) {
   state.selected = h ? { kind: h.kind, id: h.id, label: h.label } : null;
   if (!h || h.kind !== 'track') setFollow(false);
   if (!h) state.selWave = null;
-  if (h && !state.panels.right && innerWidth >= 760) togglePanel('right', true);
+  if (h && !state.panels.right && !state.mobile) togglePanel('right', true);
+  if (h) showNowOnPhone();
   renderDetail(); syncFollowBtn(); bump();
 }
 function zoomToSelected() {
@@ -383,6 +491,8 @@ function loadRound(round) {
     return { id: w.id, t: w.t, end: Math.max(w.t + 1, ...mine.map((x) => x.tEnd)), side: DIR_SIDE[w.dir] === 'IR' ? 'IR' : 'IL', label: w.label, count: w.count, shown: w.shown };
   });
   timeline.setRound(round, waveInfo, state.feed, state.t0, state.t1, state.t);
+  $('#ticks').innerHTML = round.waves.map((w) => `<i style="left:${(100 * (w.t - state.t0)) / (state.t1 - state.t0)}%;background:${DIR_SIDE[w.dir] === 'IR' ? COLORS.IR : COLORS.IL}"></i>`).join('');
+  state.lastToastWave = null; state.hlFilter = null; hideToast();
   state.selWave = null; state.hover = { wave: null, site: null, track: null, id: null }; setMeasuring(false); setFollow(false); setSpin(false);
   const isRegional = round.waves.every((w) => w.weapon !== 'b2_mop' && w.target !== 'diegogarcia');
   renderer.setView(round.id === '2024-04' || !isRegional ? 'globe' : 'map');
@@ -423,6 +533,7 @@ function buildFeed(round, tracks) {
 function seek(t) {
   state.t = Math.max(state.t0, Math.min(state.t1, t));
   state.feedShown = -1;
+  state.lastToastWave = currentWave(state.t)?.id ?? null;
 }
 function togglePlay() {
   if (!state.playing && state.t >= state.t1 - 0.01) seek(state.t0);
@@ -515,6 +626,7 @@ function loop(now) {
         wave: state.hover.wave || state.selWave,
         site: state.hover.site || (state.selected?.kind === 'site' ? state.selected.id : null),
         track: state.hover.track || selTrack,
+        pred: state.hlFilter ? (tr) => FILTERS[state.hlFilter.key](tr, t) : null,
       },
       measure: state.measuring && state.measure ? { pts: state.measure, cursor: state.cursor } : null,
     };
@@ -524,7 +636,17 @@ function loop(now) {
     if (sig !== lastSig && !$('#profileWrap').hidden) drawProfile($('#profile'), scene, SYS);
     lastSig = sig;
   }
-  timeline.update(t, state.playing, currentWave(t)?.id ?? null);
+  const cw = currentWave(t);
+  timeline.update(t, state.playing, cw?.id ?? null);
+  if (state.playing && cw && cw.id !== state.lastToastWave && t - cw.t < 3) {
+    state.lastToastWave = cw.id;
+    showToast(cw);
+    if (state.autoCam && !state.follow) focusWave(cw, true);
+  }
+  if (!state.scrubbing) {
+    const v = String(Math.round((1000 * (t - state.t0)) / Math.max(1e-9, state.t1 - state.t0)));
+    const sc = $('#scrubIn'); if (sc.value !== v) sc.value = v;
+  }
   if (now - lastPanel > 250 && panelSig !== sig) { lastPanel = now; panelSig = sig; renderPanels(); }
   requestAnimationFrame(loop);
 }
@@ -565,23 +687,25 @@ function renderPanels() {
   const s = tally(irTracks, t);
   const strikes = tally(state.tracks.filter((x) => x.side !== 'IR'), t);
   const rows = [
-    ['Launched', 'Iranian missiles & drones drawn', s.launched],
-    ['Tracked by radar', 'within schematic coverage', s.tracked],
-    ['Engaged', 'interceptor on its way', s.engaged],
-    ['Intercepted', '', s.intercepted],
-    ['Not engaged', 'predicted to land in open ground', s.notEngaged],
-    ['Failed in flight', '', s.failed],
-    ['Impacts', 'reported sites', s.impacted],
-    ['In flight now', '', s.inFlight],
+    ['launched', 'Launched', 'Iranian missiles & drones drawn', s.launched],
+    ['tracked', 'Tracked by radar', 'within schematic coverage', s.tracked],
+    ['engaged', 'Engaged', 'interceptor on its way', s.engaged],
+    ['intercepted', 'Intercepted', '', s.intercepted],
+    ['notEngaged', 'Not engaged', 'predicted to land in open ground', s.notEngaged],
+    ['failed', 'Failed in flight', '', s.failed],
+    ['impacted', 'Impacts', 'reported sites', s.impacted],
+    ['inFlight', 'In flight now', '', s.inFlight],
   ];
-  if (strikes.launched) rows.push(['Israeli / US weapons delivered', 'illustrative count', strikes.impacted]);
-  setHTML($('#chain'), rows.map(([k, sub, n]) => `<div class="k">${k}${sub ? `<small>${sub}</small>` : ''}</div><div class="n">${n}</div>`).join(''));
+  if (strikes.launched) rows.push(['delivered', 'Israeli / US weapons delivered', 'illustrative count', strikes.impacted]);
+  const on = (f) => (state.hlFilter?.key === f ? ' on' : '');
+  setHTML($('#chain'), rows.map(([f, k, sub, n]) => `<div class="k${on(f)}" data-f="${f}" title="Highlight these tracks on the map">${k}${sub ? `<small>${sub}</small>` : ''}</div><div class="n" data-f="${f}">${n}</div>`).join('')
+    + (state.hlFilter ? `<div class="hlNote" style="grid-column:1/-1">Highlighting: ${esc(state.hlFilter.label)}<button class="btn sm" data-f="${state.hlFilter.key}">Clear</button></div>` : ''));
 
   const max = Math.max(1, ...Object.values(s.byInterceptor));
   const used = [...new Set(irTracks.filter((x) => x.interceptor).map((x) => x.interceptor))];
   setHTML($('#layerUse'), used.length ? used.map((id) => {
     const I = SYS.INTERCEPTORS[id], n = s.byInterceptor[id] || 0;
-    return `<div class="row"><span title="${esc(I.tier)}">${esc(I.name)}</span><div class="bar"><b style="width:${(100 * n) / max}%;background:${I.color}"></b></div><span class="n">${n}</span></div>`;
+    return `<div class="row${state.hlFilter?.key === 'i:' + id ? ' on' : ''}" data-f="i:${id}" title="Highlight this layer's kills"><span title="${esc(I.tier)}">${esc(I.name)}</span><div class="bar"><b style="width:${(100 * n) / max}%;background:${I.color}"></b></div><span class="n">${n}</span></div>`;
   }).join('') + '<p class="src">One interceptor per kill is drawn; real practice often fires two at a target.</p>' : '<p class="muted">No interceptions in this round.</p>');
 
   const visible = state.feed.filter((e) => e.t <= t && state.tagsOn.has(e.tag));
@@ -595,6 +719,49 @@ function renderPanels() {
     }).join('') || '<li style="border-color:transparent" class="muted">Nothing yet — press Play.</li>';
   }
   if (state.selected && (state.selected.kind === 'track' || state.selected.kind === 'wave')) renderDetail();
+}
+
+// ---------- highlight by outcome (kill-chain rows, interceptor rows)
+const FILTERS = {
+  launched: (tr, t) => tr.side === 'IR' && t >= tr.t0,
+  tracked: (tr, t) => tr.side === 'IR' && tr.trackT != null && t >= tr.trackT,
+  engaged: (tr, t) => tr.side === 'IR' && tr.fate === 'intercepted' && t >= tr.tI - tr.flyMin,
+  intercepted: (tr, t) => tr.side === 'IR' && tr.fate === 'intercepted' && t >= tr.tEnd,
+  notEngaged: (tr, t) => tr.side === 'IR' && tr.fate === 'notEngaged' && t >= tr.tEnd,
+  failed: (tr, t) => tr.side === 'IR' && tr.fate === 'failed' && t >= tr.tEnd,
+  impacted: (tr, t) => tr.side === 'IR' && tr.fate === 'impact' && t >= tr.tEnd,
+  inFlight: (tr, t) => tr.side === 'IR' && t >= tr.t0 && t < tr.tEnd,
+  delivered: (tr, t) => tr.side !== 'IR' && tr.fate === 'impact' && t >= tr.tEnd,
+};
+const FILTER_LABEL = { launched: 'launched', tracked: 'tracked by radar', engaged: 'engaged', intercepted: 'intercepted', notEngaged: 'not engaged',
+  failed: 'failed in flight', impacted: 'impacts', inFlight: 'in flight now', delivered: 'Israeli / US weapons delivered' };
+function setFilter(key) {
+  if (!key) state.hlFilter = null;
+  else if (key.startsWith('i:')) {
+    const id = key.slice(2);
+    if (!FILTERS[key]) FILTERS[key] = (tr, t) => tr.fate === 'intercepted' && tr.interceptor === id && t >= tr.tEnd;
+    state.hlFilter = { key, label: `kills by ${SYS.INTERCEPTORS[id].name}` };
+  } else state.hlFilter = { key, label: FILTER_LABEL[key] };
+  bump(); renderPanels();
+}
+function toggleFilter(key) { setFilter(state.hlFilter?.key === key ? null : key); }
+
+// ---------- new-wave pop-up
+let toastTimer = 0;
+function showToast(w) {
+  const el = $('#toast');
+  const side = DIR_SIDE[w.dir];
+  el.dataset.wave = w.id;
+  el.innerHTML = `<div class="tt"><span class="dir ${side}" style="font:10px var(--mono);padding:0 4px;border-radius:3px">${esc(DIR_TEXT[w.dir])}</span><b>${esc(w.label)}</b><button class="x" data-act="close" aria-label="Close">×</button></div>
+    <div class="meta">${esc(fmtDate(w.t, '%-d %b %H:%M'))} · ${esc(SYS.WEAPONS[w.weapon].name)} · reported ${w.count ? esc(w.count) : 'not published'} · toward ${esc(targetName(w))}</div>
+    <div class="actions"><button class="btn sm" data-act="show">Show on map</button><button class="btn sm" data-act="details">Details</button></div>`;
+  el.hidden = false;
+  requestAnimationFrame(() => el.classList.add('show'));
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 7000);
+}
+function hideToast() {
+  const el = $('#toast'); el.classList.remove('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; }, 260);
 }
 
 // ---------- details
@@ -619,7 +786,9 @@ function renderDetail() {
   const sel = state.selected;
   const btns = (...b) => `<div class="actions">${b.join('')}<button class="btn sm" data-act="clear">Clear</button></div>`;
   const zoomBtn = '<button class="btn sm" data-act="zoom">Zoom here</button>';
-  if (!sel) { setHTML(el, '<p class="muted">Hover anything on the map for a quick look; click a missile, site or radar for details. Double-click a missile to follow it.</p>'); return; }
+  if (!sel) { setHTML(el, state.mobile
+    ? '<p class="muted">Tap a missile, site or radar for details. Pinch to zoom, drag to move. Tap a kill-chain row to highlight those tracks.</p>'
+    : '<p class="muted">Hover anything on the map for a quick look; click a missile, site or radar for details. Double-click a missile to follow it.</p>'); return; }
   if (sel.kind === 'wave') {
     const w = state.waveById.get(sel.id);
     const s = tally(state.waveTracks.get(w.id), state.t);

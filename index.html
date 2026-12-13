@@ -22,7 +22,7 @@
           Illustrative replay from public reporting · not an operational tool</p>
       </div>
       <nav id="rounds" class="rounds" aria-label="Rounds"></nav>
-      <button id="guideBtn" class="btn ghost">Guide &amp; sources</button>
+      <button id="guideBtn" class="btn ghost" title="Guide &amp; sources (?)"><span class="long">Guide &amp; sources</span><span class="short">?</span></button>
     </header>
 
     <div class="toolbar" id="toolbar">
@@ -44,35 +44,49 @@
 
     <aside class="drawer left glass" id="leftDrawer" aria-label="Round">
       <section id="roundInfo"></section>
-      <section>
+      <section id="secWaves">
         <h3>Waves <span class="hint">click to jump · hover to highlight</span></h3>
         <ol id="waves" class="waves"></ol>
       </section>
-      <section>
+      <section id="secStats">
         <h3>Reported figures</h3>
         <dl id="stats" class="stats"></dl>
       </section>
     </aside>
 
     <aside class="drawer right glass" id="rightDrawer" aria-label="Intel">
-      <section>
+      <section id="secSelected">
         <h3>Selected</h3>
         <div id="detail" class="detail"></div>
       </section>
-      <section>
-        <h3>Kill chain <span class="hint">simulated tracks</span></h3>
+      <section id="secChain">
+        <h3>Kill chain <span class="hint">click a row to highlight those tracks</span></h3>
         <div id="chain" class="chain"></div>
       </section>
-      <section>
-        <h3>Kills by layer</h3>
+      <section id="secLayerUse">
+        <h3>Kills by layer <span class="hint">click to highlight</span></h3>
         <div id="layerUse" class="layerUse"></div>
       </section>
-      <section class="feedSec">
+      <section class="feedSec" id="secFeed">
         <h3>X-INT feed <span class="hint">click to jump</span></h3>
         <div id="feedFilter" class="chips"></div>
         <ol id="feed" class="feed"></ol>
       </section>
     </aside>
+
+    <!-- phone layout: one bottom sheet with tabs instead of the two side panels -->
+    <section class="sheet glass" id="sheet" data-state="peek" hidden>
+      <div class="sheetGrip" id="sheetGrip" aria-label="Drag to resize"><span></span></div>
+      <nav class="sheetTabs" id="sheetTabs" role="tablist">
+        <button data-tab="now" role="tab">Now</button><button data-tab="waves" role="tab">Waves</button>
+        <button data-tab="feed" role="tab">Feed</button><button data-tab="about" role="tab">Round</button>
+      </nav>
+      <div class="sheetBody" id="sheetBody">
+        <div data-pane="now"></div><div data-pane="waves"></div><div data-pane="feed"></div><div data-pane="about"></div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast glass" hidden></div>
 
     <div id="hud" class="hud">
       <div id="clock" class="clock glass"></div>
@@ -102,6 +116,7 @@
         <label class="chk"><input type="checkbox" id="skip" checked> Skip quiet periods</label>
         <div id="legend" class="legend"></div>
         <span id="coords" class="coords"></span>
+        <div class="scrub" id="scrub"><div class="ticks" id="ticks"></div><input type="range" id="scrubIn" min="0" max="1000" value="0" aria-label="Time"></div>
         <button class="btn sm" id="tlBtn" aria-pressed="true" title="Show or hide the timeline (T)">Timeline</button>
       </div>
       <div id="timeline" class="timeline"></div>

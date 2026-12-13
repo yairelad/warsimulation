@@ -428,8 +428,8 @@ export function createRenderer(canvas, world, systems) {
   function drawTracks(scene) {
     const t = scene.t, g = view === 'globe';
     const H_ = scene.highlight || {};
-    const any = !!(H_.wave || H_.site || H_.track);
-    const isHl = (tr) => (H_.wave && tr.wave === H_.wave) || (H_.site && tr.siteId === H_.site) || (H_.track && tr.id === H_.track);
+    const any = !!(H_.wave || H_.site || H_.track || H_.pred);
+    const isHl = (tr) => (H_.wave && tr.wave === H_.wave) || (H_.site && tr.siteId === H_.site) || (H_.track && tr.id === H_.track) || (H_.pred && H_.pred(tr));
     // full paths of highlighted tracks (flown part solid, remaining part dashed)
     if (any) {
       for (const tr of scene.tracks) {
