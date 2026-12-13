@@ -31,6 +31,9 @@ ES modules need the local server; opening `index.html` directly from disk will n
   Tap a missile, site or radar to see it in the Now tab; pinch to zoom. The camera flies to each new wave by default.
 - When a new wave starts during playback a card pops up with “Show on map” and “Details”. Layers ▾ → “Camera flies to each
   new wave” turns automatic camera moves on or off.
+- **Map icons**: missiles (turned to face their direction of travel), drones, aircraft, launchers, radar stations and ships.
+  They are drawn once into small cached bitmaps, so frames stay at about 2 ms with 85 missiles in the air. Credits: `assets/icons/CREDITS.md`.
+- On phones, touching the map tucks the bottom sheet away and closes the Layers menu.
 - Click a kill-chain row (e.g. Intercepted, Impacts, In flight) or an interceptor in “Kills by layer” to highlight just those tracks.
 - **Timeline per round**: lanes for Iranian fire, Israeli/US strikes and intelligence events, with real dates (Israel time).
   Scroll to zoom (down to minutes), drag to pan, click to jump; hover for details; “Zoom to current wave”, “Whole round”, “Follow playhead”.

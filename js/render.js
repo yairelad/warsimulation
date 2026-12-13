@@ -7,6 +7,7 @@
 //    detailed when still;
 //  - static overlay geometry (radar sectors, circles, label widths) is computed once.
 import { interceptorState, destination, posAt, distKm, interpolator } from './sim.js';
+import { spriteCache, ICON_HEADING } from './sprites.js';
 
 const d3 = window.d3;
 const topojson = window.topojson;
@@ -42,7 +43,12 @@ function boxHits(b, view) {
   return false;
 }
 
-export function createRenderer(canvas, world, systems) {
+// Which icon stands for which weapon / origin.
+const WEAPON_ICON = { uav_shahed: 'drone', strike_pkg: 'plane', b2_mop: 'plane' };
+const ORIGIN_ICON = { israel: 'plane', iraq_rel: 'plane', whiteman: 'plane', arabian_sea: 'ship' };
+
+export function createRenderer(canvas, world, systems, iconImages = null) {
+  const sprite = iconImages ? spriteCache(iconImages) : null;
   const mainCtx = canvas.getContext('2d');
   let ctx = mainCtx;
   const cacheCanvas = document.createElement('canvas');
@@ -120,6 +126,7 @@ export function createRenderer(canvas, world, systems) {
     base = d3.geoMercator().fitExtent([[0, 0], [W, H]], WORLD);
     if (!zt) zt = presetTransform(preset);
     mapPaths = null; cache.key = ''; moved();
+    warmSprites();
   }
 
   /** Map transform that fits a bbox into the uncovered part of the window (uses target insets). */
@@ -177,6 +184,27 @@ export function createRenderer(canvas, world, systems) {
     }
   }
   function dot(x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fillStyle = fill; ctx.fill(); }
+  /** Prepare every icon bitmap the map uses up front, so the first frames never stall. */
+  function warmSprites() {
+    if (!sprite) return;
+    const sets = [
+      ['missile', [COLORS.IR, COLORS.IL, COLORS.fail], [13, 17]], ['drone', [COLORS.IR, COLORS.fail], [13, 17]],
+      ['plane', [COLORS.IL, COLORS.IR, COLORS.fail], [13, 17, 17]], ['launcher', [COLORS.IR], [17]], ['plane', [COLORS.IL], [17]],
+      ['radar', [COLORS.sensor, '#ffffff'], [16, 19]], ['ship', [COLORS.sensor, '#ffffff', '#c9e7ff', COLORS.IL], [16, 19, 17]],
+    ];
+    for (const [n, cols, sizes] of sets) for (const c of cols) for (const z of sizes) sprite(n, c, z, dpr);
+    for (const L of Object.values(systems.INTERCEPTORS)) sprite('plane', L.color, 11, dpr);
+  }
+  /** Stamp a cached icon bitmap centred on (x, y); `angle` = screen direction of travel (radians). */
+  function icon(name, color, x, y, size, angle = null) {
+    const sp = sprite(name, color, size, dpr);
+    const h = ICON_HEADING[name];
+    const a = h == null || angle == null ? 0 : angle - h;
+    const c = Math.cos(a) * dpr, s_ = Math.sin(a) * dpr;
+    ctx.setTransform(c, s_, -s_, c, x * dpr, y * dpr);
+    ctx.drawImage(sp.c, -sp.w / 2, -sp.w / 2, sp.w, sp.w);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
 
   // ---------- base layer (land, borders) — drawn into the cache canvas
   // Globe: vertices are converted to unit vectors once; each frame only rotates them (much
@@ -400,8 +428,8 @@ export function createRenderer(canvas, world, systems) {
       ctx.strokeStyle = on ? 'rgba(169,184,255,0.9)' : 'rgba(169,184,255,0.35)'; ctx.lineWidth = on ? 1.5 : 1; ctx.stroke();
       const p = P(s.lon, s.lat);
       if (p[2]) {
-        ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = COLORS.sensor; ctx.fillRect(-4, -4, 8, 8); ctx.restore();
+        if (sprite) icon(id === 'aegis' ? 'ship' : 'radar', on ? '#ffffff' : COLORS.sensor, p[0], p[1], on ? 19 : 16);
+        else { ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.PI / 4); ctx.fillStyle = COLORS.sensor; ctx.fillRect(-4, -4, 8, 8); ctx.restore(); }
         hits.push({ x: p[0], y: p[1], kind: 'sensor', id, label: s.name, prio: 1 });
       }
     }
@@ -414,6 +442,16 @@ export function createRenderer(canvas, world, systems) {
       circlePath(o.lon, o.lat, o.r * 111);
       ctx.setLineDash([3, 3]); ctx.strokeStyle = o.side === 'IR' ? 'rgba(255,162,76,0.55)' : 'rgba(92,184,255,0.55)';
       ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (!sprite) return;
+    for (const id of scene.origins) {
+      const o = systems.ORIGINS[id];
+      const p = P(o.lon, o.lat);
+      if (p[2]) icon(o.side === 'IR' ? 'launcher' : ORIGIN_ICON[id] || 'plane', o.side === 'IR' ? COLORS.IR : COLORS.IL, p[0], p[1], 17);
+    }
+    // ships that fire SM-3 (schematic areas), when this round uses them
+    if (scene.layers.interceptors && scene.shipAreas) {
+      for (const q of systems.LAUNCH_AREAS.ship) { const p = P(q[0], q[1]); if (p[2]) icon('ship', '#c9e7ff', p[0], p[1], 16); }
     }
   }
 
@@ -481,8 +519,17 @@ export function createRenderer(canvas, world, systems) {
       const h = P(st.pos[0], st.pos[1], g ? st.altKm : 0);
       if (h[2]) {
         const big = (scene.selected && scene.selected.id === tr.id) || H_.track === tr.id;
-        if (big) { ctx.beginPath(); ctx.arc(h[0], h[1], 7, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
-        dot(h[0], h[1], big ? 3.6 : 2.3, col);
+        if (sprite) {
+          // heading on screen: from the head toward where it will be a moment later
+          const q = posAt(tr, Math.min(1, st.progress + 0.006));
+          const n = P(q.pos[0], q.pos[1], g ? q.altKm : 0);
+          const ang = Math.atan2(n[1] - h[1], n[0] - h[0]);
+          if (big) { ctx.beginPath(); ctx.arc(h[0], h[1], 11, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
+          icon(WEAPON_ICON[tr.weapon] || 'missile', col, h[0], h[1], big ? 17 : 13, ang);
+        } else {
+          if (big) { ctx.beginPath(); ctx.arc(h[0], h[1], 7, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
+          dot(h[0], h[1], big ? 3.6 : 2.3, col);
+        }
         hits.push({ x: h[0], y: h[1], kind: 'track', id: tr.id, prio: 3 });
       }
       if (scene.layers.interceptors) {
@@ -493,7 +540,8 @@ export function createRenderer(canvas, world, systems) {
           if (a[2] && b[2]) {
             ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
             ctx.strokeStyle = L.color; ctx.globalAlpha = 0.7 * (any && !hl ? 0.3 : 1); ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
-            dot(b[0], b[1], 1.8, L.color);
+            if (sprite && tr.interceptor === 'fighters') icon('plane', L.color, b[0], b[1], 11, Math.atan2(b[1] - a[1], b[0] - a[0]));
+            else dot(b[0], b[1], 1.8, L.color);
           }
         }
       }

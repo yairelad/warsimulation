@@ -5,6 +5,7 @@ import { buildTracks, trackState, tally, roundWindow, distKm, interpolator } fro
 import { createRenderer, drawProfile, PRESET_NAMES, COLORS } from './render.js';
 import { guideHTML } from './guide.js';
 import { createTimeline, toDate } from './timeline.js';
+import { loadIcons } from './sprites.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -39,11 +40,12 @@ function setHTML(el, s) { if (html.get(el) !== s) { html.set(el, s); el.innerHTM
 
 // ---------- boot
 async function boot() {
-  const [c50, c110] = await Promise.all([
+  const [c50, c110, icons] = await Promise.all([
     fetch('vendor/countries-50m.json').then((r) => r.json()),
     fetch('vendor/countries-110m.json').then((r) => r.json()),
+    loadIcons(),
   ]);
-  renderer = createRenderer($('#map'), { c50, c110 }, SYS);
+  renderer = createRenderer($('#map'), { c50, c110 }, SYS, icons);
   buildChrome();
   state.panels.left = innerWidth >= 1280; state.panels.right = true;
   state.autoCam = MQ.matches; $('#autoCam').checked = state.autoCam;
@@ -90,6 +92,8 @@ function setSheet(st, h) {
   document.documentElement.style.setProperty('--sheetH', H + 'px');
   $('#sheet').dataset.state = st;
 }
+/** Phone: shrink the bottom sheet back to its tab bar so the map is free. */
+function collapseSheet() { if (state.mobile && state.sheetState !== 'peek') setSheet('peek'); }
 function setSheetTab(tab) {
   state.sheetTab = tab;
   for (const b of $('#sheetTabs').children) b.setAttribute('aria-selected', b.dataset.tab === tab);
@@ -215,7 +219,7 @@ function buildChrome() {
   $('#follow').onclick = () => setFollow(!state.follow);
   $('#profileBtn').onclick = () => toggleProfile();
   $('#tlBtn').onclick = () => toggleTimeline();
-  renderer.onUserMove(() => { if (state.follow) setFollow(false); if (renderer.spinning) setSpin(false); });
+  renderer.onUserMove(() => { if (state.follow) setFollow(false); if (renderer.spinning) setSpin(false); collapseSheet(); });
   $('#find').addEventListener('change', (e) => { findPlace(e.target.value); e.target.value = ''; e.target.blur(); });
 
   timeline = createTimeline($('#timeline'), {
@@ -238,10 +242,13 @@ function buildChrome() {
   $('#waves').onmouseover = (e) => { const li = e.target.closest('li'); const id = li ? li.dataset.id : null; if (state.hover.wave !== id) { state.hover.wave = id; bump(); } };
   $('#waves').onmouseleave = () => { state.hover.wave = null; bump(); };
 
+  const ico = (name, c) => `<i class="ico" style="background:${c};-webkit-mask-image:url(assets/icons/${name}.svg);mask-image:url(assets/icons/${name}.svg)"></i>`;
+  const dotI = (c) => `<i style="background:${c}"></i>`;
   $('#legend').innerHTML = [
-    [COLORS.IR, 'Iranian missile / drone'], [COLORS.IL, 'Israeli / US strike'], [COLORS.intercept, 'Interceptor'],
-    [COLORS.hit, 'Impact'], [COLORS.open, 'Not engaged'], [COLORS.sensor, 'Radar'],
-  ].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join('');
+    [ico('missile', COLORS.IR), 'Iranian missile'], [ico('drone', COLORS.IR), 'Drone'], [ico('plane', COLORS.IL), 'Aircraft / Israeli-US strike'],
+    [ico('launcher', COLORS.IR), 'Launch area'], [ico('radar', COLORS.sensor), 'Radar'], [ico('ship', '#c9e7ff'), 'Ship'],
+    [dotI(COLORS.intercept), 'Interceptor'], [dotI(COLORS.hit), 'Impact'], [dotI(COLORS.open), 'Not engaged'],
+  ].map(([i, n]) => `<span>${i}${n}</span>`).join('');
 
   $('#guideBtn').onclick = openGuide;
   $('#guideClose').onclick = () => { $('#guide').hidden = true; };
@@ -268,9 +275,12 @@ function buildChrome() {
       if (!state.measure || state.measure.length >= 2) state.measure = [ll]; else state.measure.push(ll);
       bump(); return;
     }
-    const h = renderer.pick(x, y);
+    const h = renderer.pick(x, y, state.mobile ? 18 : 12); // bigger target for fingers
+    if (!h) collapseSheet(); // tapping empty map tucks the phone sheet away
     select(h);
   });
+  // touching the map closes the Layers menu (d3-zoom may swallow the click on touch)
+  canvas.addEventListener('pointerdown', () => { $('#layers').hidden = true; $('#layersBtn').setAttribute('aria-expanded', false); });
   canvas.addEventListener('dblclick', (e) => {
     e.preventDefault();
     const [x, y] = local(e);
@@ -461,6 +471,7 @@ function loadRound(round) {
   state.waveById = new Map(round.waves.map((w) => [w.id, w]));
   state.waveTracks = new Map(round.waves.map((w) => [w.id, state.tracks.filter((x) => x.wave === w.id)]));
   state.origins = new Set(round.waves.flatMap((w) => w.origin));
+  state.shipAreas = state.tracks.some((x) => x.interceptor && SYS.INTERCEPTORS[x.interceptor].base === 'ship');
   [state.t0, state.t1] = roundWindow(round, state.tracks);
   state.t = state.t0; state.playing = false; state.selected = null; state.feedShown = -1;
   state.siteFirstHit = {};
@@ -621,7 +632,7 @@ function loop(now) {
     const selTrack = state.selected?.kind === 'track' ? state.selected.id : null;
     const scene = {
       round: state.round, tracks: state.tracks, active, t, layers: state.layers, selected: state.selected,
-      siteFirstHit: state.siteFirstHit, siteReveal: state.siteReveal, origins: state.origins, hoverId: state.hover.id,
+      siteFirstHit: state.siteFirstHit, siteReveal: state.siteReveal, origins: state.origins, hoverId: state.hover.id, shipAreas: state.shipAreas,
       highlight: {
         wave: state.hover.wave || state.selWave,
         site: state.hover.site || (state.selected?.kind === 'site' ? state.selected.id : null),

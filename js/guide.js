@@ -58,5 +58,5 @@ export function guideHTML(SYS, SOURCES, ROUNDS) {
   <p>Iranian and Israeli official figures are claims made in wartime; independent analysts and satellite imagery sometimes disagree with them.
   The 2026 round relies mainly on press reports gathered on Wikipedia and should be read with particular care.</p>
   <ul>${sources}</ul>
-  <p class="src">Built for education. No live data. Coastlines: Natural Earth via world-atlas.</p>`;
+  <p class="src">Built for education. No live data. Coastlines: Natural Earth via world-atlas. Map icons: @icons (Valentin Fossati), Game Icons (GameIcons, CC BY 3.0), Lucide (ISC), Humbleicons (Jiří Zralý, MIT), Kubai Two-tone (Kubai087), UIX Icons (MD Rakib Shekh) — see assets/icons/CREDITS.md.</p>`;
 }

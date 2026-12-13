@@ -209,8 +209,8 @@ a { color: var(--il); }
 .hlNote button { margin-left: 6px; }
 .popBody hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
 
-.toast { position: absolute; z-index: 5; top: var(--insetT); left: calc(var(--insetL) + (100% - var(--insetL) - var(--insetR)) / 2);
-  transform: translate(-50%, -8px); opacity: 0; transition: opacity .25s var(--ease), transform .25s var(--ease);
+.toast { position: absolute; z-index: 5; bottom: calc(var(--dockH) + 30px); left: calc(var(--insetL) + (100% - var(--insetL) - var(--insetR)) / 2);
+  transform: translate(-50%, 8px); opacity: 0; transition: opacity .25s var(--ease), transform .25s var(--ease);
   padding: 9px 12px; width: min(420px, calc(100vw - 24px)); pointer-events: auto; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast[hidden] { display: none; }
@@ -277,3 +277,4 @@ body.mobile .sheet.dragging { transition: none; }
 body.mobile .toast { top: auto; bottom: calc(var(--dockH) + var(--sheetH, 46px) + 10px); left: 50%; }
 body.mobile .tip { display: none; }
 .sheet[data-state="peek"] .sheetBody { overflow: hidden; }
+.legend i.ico { border-radius: 0; width: 12px; height: 12px; vertical-align: -2px; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
