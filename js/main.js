@@ -111,13 +111,14 @@ function initSheet() {
   const sheet = $('#sheet');
   let drag = null, ignoreClick = false;
   const down = (e) => {
-    drag = { y: e.clientY, h: sheet.getBoundingClientRect().height, moved: false, onGrip: !!e.target.closest('#sheetGrip') };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    // Don't capture the pointer yet: capturing on pointerdown would retarget the tap's click
+    // to the tab bar itself, so the pressed tab would never open.
+    drag = { y: e.clientY, h: sheet.getBoundingClientRect().height, moved: false, onGrip: !!e.target.closest('#sheetGrip'), el: e.currentTarget, id: e.pointerId };
   };
   const move = (e) => {
     if (!drag) return;
     const dy = drag.y - e.clientY;
-    if (Math.abs(dy) > 6) drag.moved = true;
+    if (!drag.moved && Math.abs(dy) > 6) { drag.moved = true; try { drag.el.setPointerCapture(drag.id); } catch {} }
     if (!drag.moved) return;
     const hs = sheetHeights();
     sheet.classList.add('dragging');
@@ -138,10 +139,12 @@ function initSheet() {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
   $('#sheetTabs').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b || ignoreClick) return;
+    const b = e.target.closest('button[data-tab]'); if (!b || ignoreClick) return;
+    // tapping the open tab again tucks the sheet away; any other tap opens the sheet on that tab
     if (b.dataset.tab === state.sheetTab && state.sheetState !== 'peek') { setSheet('peek'); return; }
     setSheetTab(b.dataset.tab);
     if (state.sheetState === 'peek') setSheet('half');
+    $('#sheetBody').scrollTop = 0;
   });
 }
 
