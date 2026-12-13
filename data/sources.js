@@ -22,6 +22,4 @@ export const SOURCES = {
   mda: { title: 'Public fact sheets on AN/TPY-2, THAAD, Aegis BMD', publisher: 'US Missile Defense Agency' },
   nato_kurecik: { title: 'NATO ballistic missile defence: Kürecik radar', publisher: 'NATO' },
   iai_rafael: { title: 'Arrow, Green Pine, David’s Sling, Iron Dome product information', publisher: 'IAI / Elta / Rafael' },
-  sbirs: { title: 'SBIRS / OPIR fact sheets', publisher: 'US Space Force' },
-  ofek: { title: 'Ofek reconnaissance satellite launches', publisher: 'Israel MoD / IAI' },
 };

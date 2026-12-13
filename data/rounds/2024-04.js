@@ -53,7 +53,6 @@ export default {
     { t: 5, tag: 'C2', text: 'IDF announces UAV launches from Iran — drones need hours to arrive, so there is time to prepare.', source: ['idf'] },
     { t: 60, tag: 'RADAR', text: 'Airborne and regional radars track the slow UAV swarm over Iraq, Syria and Jordan.', source: ['dod'] },
     { t: 90, tag: 'C2', text: 'Coalition aircraft (US, UK, France, Jordan, Israel) begin shooting down UAVs far from Israel.', source: ['dod', 'wires'] },
-    { t: 150, tag: 'MASINT', text: 'Space-based infrared sensors register the ballistic-missile launches in boost phase.', source: ['sbirs'] },
     { t: 154, tag: 'C2', text: 'Home Front Command sirens in the south and the Golan; population to shelters.', source: ['hfc'] },
     { t: 1440, tag: 'IMINT', text: 'Commercial imagery shows limited damage at Nevatim.', source: ['sat'] },
     { t: 7540, tag: 'IMINT', text: 'Imagery after 19 Apr shows the damaged S-300 radar at Isfahan.', source: ['sat'] },

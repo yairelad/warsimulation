@@ -23,20 +23,27 @@ ES modules need the local server; opening `index.html` directly from disk will n
 
 ## What you can do
 
+- **The map / globe fills the window.** The Round panel (left), the Intel panel (right) and the timeline dock float over it and
+  slide away ([ and ] or the ☰ buttons, T for the timeline); the camera always centres on the part of the map you can see.
 - Play, pause, jump to the next wave, change pace (Auto slows down while ballistic missiles fly).
 - **Timeline per round**: lanes for Iranian fire, Israeli/US strikes and intelligence events, with real dates (Israel time).
   Scroll to zoom (down to minutes), drag to pan, click to jump; hover for details; “Zoom to current wave”, “Whole round”, “Follow playhead”.
-- **Map and globe**: glide between Region / Israel / Iran / Gulf in either view; scroll, double-click or +/− to zoom (map down to street-level scale,
-  globe down to a single country with detailed coastlines); drag to pan or rotate. Switching globe ↔ map keeps the same place in view.
-- Find a place or sensor by name; click a site, sensor, satellite, missile or wave for details, “Zoom here”, or “Follow” a missile with the camera.
-- Hovering a site or wave highlights its tracks and dims the rest; the Measure tool (M) gives great-circle distance and flight times
-  for a ballistic missile, cruise missile and drone. Cursor coordinates and a scale bar are shown on the map.
-- Keyboard: Space play/pause · ←/→ step a minute (Shift: an hour) · +/− zoom · 0 fit · M measure · F follow · Esc clear.
-- Turn layers on and off: reported sites, radars & infrared detection, satellites (Ofek-type and commercial imaging, GEO infrared),
-  schematic defended areas, interceptors, launch areas.
-- Click a site, sensor, satellite or missile for details: what was reported, sources, coverage, and why hits happen inside defended areas.
-- The X-INT feed shows the intelligence and sensor side (infrared, radar, SIGINT, ELINT, imagery, HUMINT, open sources) and can be filtered.
-- The altitude profile shows ballistic missiles in flight against the interceptor layers.
+- **Map and globe**: glide between Region / Israel / Iran / Gulf in either view; scroll, +/− or double-click empty map to zoom toward a point
+  (map down to street-level scale, globe down to a single country with detailed coastlines). Drag to pan; the globe keeps spinning
+  briefly after a flick, and ↻ (R) spins it. Switching globe ↔ map (G) keeps the same place in view.
+- **Hover anything** for a quick card: a missile shows its weapon, launch area → target area, phase, altitude and time since launch.
+  The hovered or selected missile's whole route is drawn (dashed ahead of it) and other tracks dim.
+- **Click** a missile, impact mark, site or radar for details; **double-click** a missile to follow it with the camera, or a site to zoom to it.
+- Each wave in the list has a live bar of how its drawn tracks ended (intercepted / impact / not engaged / failed).
+- Find a place or radar by name; the Measure tool (M) gives great-circle distance and flight times for a ballistic missile,
+  cruise missile and drone. Cursor coordinates and a scale bar are shown.
+- Keyboard: Space play/pause · ←/→ step a minute (Shift: an hour) · N next wave · G globe/map · +/− zoom · 0 reset area · R spin ·
+  M measure · F follow · P altitude profile · T timeline · [ ] panels · 1–4 rounds · Esc clear.
+- Layers (Layers ▾): reported sites, radars (schematic sectors), defended areas, interceptors, launch areas, intercept/miss marks, labels.
+- The X-INT feed shows the sensor and intelligence side (radar, SIGINT, ELINT, imagery, HUMINT, open sources) and can be filtered.
+- The altitude profile (P) shows ballistic missiles in flight against the interceptor layers.
+- Rendering is tuned to stay smooth: coastlines are cached and only re-projected when the camera moves, flat-map panning reuses the
+  cached image, and the globe draws only the coastline near the visible area.
 
 ## Honesty rules (from the design spec)
 
@@ -48,7 +55,7 @@ ES modules need the local server; opening `index.html` directly from disk will n
 ## Layout
 
 - `data/rounds/*.js` one file per round · `data/systems.js` weapons, interceptors, sensors, places · `data/sources.js`
-- `js/sim.js` pure simulation (tracks, state at time t, tallies, detections, satellite passes)
+- `js/sim.js` pure simulation (tracks, state at time t, tallies, radar detections)
 - `js/render.js` canvas renderer (globe + map, altitude profile) · `js/timeline.js` zoomable timeline · `js/main.js` UI · `js/guide.js` Guide & sources
 - `test/` run with `npm test` (Node's built-in runner)
 

@@ -62,7 +62,6 @@ export default {
   ],
   events: [
     { t: -180, tag: 'SIGINT', text: '≈3 h before: US officials publicly warn Iran is preparing an imminent ballistic-missile attack — intelligence made public.', source: ['dod', 'wires'] },
-    { t: 1, tag: 'MASINT', text: 'Infrared satellites register boost-phase plumes from several launch areas.', source: ['sbirs'] },
     { t: 2, tag: 'C2', text: 'Home Front Command orders the whole country to shelters; ≈10 minutes of warning.', source: ['hfc'] },
     { t: 10, tag: 'C2', text: 'Two US destroyers in the Eastern Med fire ≈12 interceptors.', source: ['dod'] },
     { t: 30, tag: 'OSINT', text: 'Videos of impacts and interceptions are geolocated within hours.', source: ['wires'] },

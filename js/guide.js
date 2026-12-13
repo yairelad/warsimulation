@@ -22,7 +22,7 @@ export function guideHTML(SYS, SOURCES, ROUNDS) {
   “Skip quiet periods” jumps over the days between waves. Drag to rotate the globe or pan the map; scroll to zoom.</p>
 
   <h3>The kill chain, in five steps</h3>
-  <div class="chainSteps"><span>1 · Detect — infrared satellites see the launch plume</span><span>2 · Track — radars measure the trajectory</span>
+  <div class="chainSteps"><span>1 · Detect — early-warning radars pick up the climbing missile</span><span>2 · Track — radars measure the trajectory</span>
   <span>3 · Predict — computers estimate where it will land; alerts go to that area</span><span>4 · Engage — the right layer fires, often two interceptors</span>
   <span>5 · Assess — imagery and open sources show what was hit</span></div>
   <p>A ballistic missile from western Iran reaches Israel in about 12 minutes. It climbs out of the atmosphere (apogee of a few hundred km), then falls back.

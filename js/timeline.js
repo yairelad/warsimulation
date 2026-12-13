@@ -34,7 +34,7 @@ export function createTimeline(root, { disciplines, colors, onSeek, onWave, onHo
   const tip = root.querySelector('.tlTip');
   const rangeEl = root.querySelector('.tlRange');
   let W = 600;
-  let round = null, waves = [], events = [], t0 = 0, t1 = 1, curT = 0, follow = true, zt = d3.zoomIdentity;
+  let round = null, waves = [], events = [], t0 = 0, t1 = 1, curT = 0, follow = true, zt = d3.zoomIdentity, curWave = undefined, passed = -1;
   let x = d3.scaleUtc(), xz = x;
 
   const gLanes = svg.append('g');
@@ -158,11 +158,11 @@ export function createTimeline(root, { disciplines, colors, onSeek, onWave, onHo
   }
   function fit(animate) { (animate ? svg.transition().duration(600) : svg).call(zoom.transform, d3.zoomIdentity); }
 
-  new ResizeObserver(() => { layout(); draw(); }).observe(root.querySelector('.tlBody'));
+  new ResizeObserver(() => { if (root.offsetParent === null) return; layout(); draw(); }).observe(root.querySelector('.tlBody'));
 
   return {
     setRound(r, waveInfo, feed, a, b, t) {
-      round = r; t0 = a; t1 = b; curT = t;
+      round = r; t0 = a; t1 = b; curT = t; curWave = undefined; passed = -1;
       waves = waveInfo; events = feed;
       x = d3.scaleUtc().domain([tToD(t0), tToD(t1)]);
       layout();
@@ -172,9 +172,15 @@ export function createTimeline(root, { disciplines, colors, onSeek, onWave, onHo
       if (t1 - t0 > 3 * 1440) zoomTo(t0, Math.min(t1, t0 + 2 * 1440), false);
       draw();
     },
+    /** Cheap per-frame update: moves the playhead; redraws bars/events only when something changed. */
     update(t, playing, currentWaveId) {
+      if (!round) return;
       curT = t;
-      for (const w of waves) w.current = w.id === currentWaveId;
+      if (currentWaveId !== curWave) {
+        curWave = currentWaveId;
+        for (const w of waves) w.current = w.id === currentWaveId;
+        draw();
+      }
       if (follow && playing) {
         const px = xz(tToD(t));
         if (px < LEFT || px > W - RIGHT - 10) {
@@ -183,7 +189,10 @@ export function createTimeline(root, { disciplines, colors, onSeek, onWave, onHo
           svg.call(zoom.transform, d3.zoomIdentity.translate(target - k * x(tToD(t)), 0).scale(k));
         }
       }
-      draw();
+      let n = 0;
+      for (const e of events) if (e.t <= t) n++;
+      if (n !== passed) { passed = n; gEv.selectAll('circle').attr('fill-opacity', (d) => (d.t <= curT ? 0.95 : 0.3)); }
+      gHead.attr('transform', `translate(${xz(tToD(curT))},0)`);
     },
     zoomTo,
   };

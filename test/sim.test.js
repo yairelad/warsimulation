@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROUNDS } from '../data/rounds/index.js';
 import * as SYS from '../data/systems.js';
-import { buildTracks, trackState, tally, posAt, detections, satPosition, interceptorState, distKm, roundWindow } from '../js/sim.js';
+import { buildTracks, trackState, tally, posAt, detections, interceptorState, distKm, roundWindow } from '../js/sim.js';
 
 const strip = (tracks) => tracks.map(({ interp, ...rest }) => rest);
 
@@ -79,18 +79,14 @@ test('ballistic flights take roughly 10–14 minutes from Iran to Israel', () =>
   for (const x of tr) assert.ok(x.dur > 9 && x.dur < 16, `${x.id}: ${x.dur}`);
 });
 
-test('ballistic launches toward Israel are seen by infrared, and most by a radar', () => {
+test('most ballistic launches toward Israel are tracked by a radar', () => {
   const tracks = buildTracks(ROUNDS[1], SYS).filter((x) => x.fate !== 'failed' && x.side === 'IR');
-  assert.ok(tracks.every((x) => x.irT != null));
-  const tracked = tracks.filter((x) => x.trackT != null).length;
-  assert.ok(tracked / tracks.length > 0.9, `tracked ${tracked}/${tracks.length}`);
-  const x = tracks[0];
-  assert.ok(detections(x, SYS.SENSORS, x.irT + 0.01).includes('opir'));
+  const tracked = tracks.filter((x) => x.trackT != null);
+  assert.ok(tracked.length / tracks.length > 0.9, `tracked ${tracked.length}/${tracks.length}`);
+  const x = tracked[0];
+  assert.ok(detections(x, SYS.SENSORS, x.trackT + 0.01).includes(x.trackBy));
 });
 
-test('satellite passes over its reference point at the reference time', () => {
-  const s = SYS.SENSORS.ofek;
-  const p = satPosition(s, 100, 100);
-  assert.ok(distKm(p.pos, s.pass) < 1);
-  assert.ok(p.periodMin > 90 && p.periodMin < 100);
+test('no satellites remain in the sensor set', () => {
+  assert.ok(Object.values(SYS.SENSORS).every((s) => s.kind === 'radar'));
 });

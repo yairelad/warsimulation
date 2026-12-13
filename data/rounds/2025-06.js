@@ -123,7 +123,7 @@ export default {
     { t: 10, tag: 'ELINT', text: 'Opening waves target air-defence radars and launchers to gain freedom of the air over western Iran.', source: ['idf'] },
     { t: 120, tag: 'C2', text: 'Senior Iranian commanders are confirmed killed in the opening strikes.', source: ['wires'] },
     { t: 600, tag: 'IMINT', text: 'IAEA reports the above-ground plant at Natanz destroyed.', source: ['iaea'] },
-    { t: 1082, tag: 'MASINT', text: 'Infrared satellites detect the first ballistic launches; alerts go to phones minutes before sirens.', source: ['sbirs', 'hfc'] },
+    { t: 1082, tag: 'C2', text: 'First ballistic launches toward Israel; early warnings go to phones minutes before sirens.', source: ['hfc'] },
     { t: 1090, tag: 'RADAR', text: 'US THAAD (deployed since Oct 2024) and Navy ships join Arrow and David’s Sling.', source: ['dod'] },
     { t: 3000, tag: 'OSINT', text: 'Iran restricts filming of impact sites; Israel censors the location of military hits.', source: ['wires'] },
     { t: 11800, tag: 'C2', text: 'Deception: some B-2s fly west over the Pacific as a decoy, per the Pentagon.', source: ['dod'] },

@@ -41,9 +41,6 @@ export const INTERCEPTORS = {
 
 // Sensors. Coverage drawn from these is schematic (round numbers, simple sectors).
 export const SENSORS = {
-  opir: { name: 'Space-based infrared early warning (SBIRS/OPIR-type, GEO)', kind: 'opir', discipline: 'MASINT',
-    lon: 50, lat: 0, altKm: 35786, schematic: true,
-    note: 'Sees the hot rocket plume during boost (first ~1–3 min). Gives launch point, time and rough heading within seconds; cues radars. Position shown is notional.', source: ['sbirs'] },
   tpy2_keren: { name: 'AN/TPY-2 X-band radar — Mount Keren, Negev (US-operated since 2008)', kind: 'radar', discipline: 'RADAR',
     lon: 34.50, lat: 30.99, rangeKm: 1000, az: 70, width: 120, heightM: 500, schematic: true,
     note: 'Publicly reported US radar site. Precise tracking & discrimination of ballistic targets; range shown is a round public estimate.', source: ['mda', 'wires'] },
@@ -59,16 +56,9 @@ export const SENSORS = {
   patriot_gulf: { name: 'Patriot radar — Gulf air base (notional)', kind: 'radar', discipline: 'RADAR',
     lon: 51.31, lat: 25.12, rangeKm: 170, az: 30, width: 120, heightM: 10, schematic: true,
     note: 'Defends Al Udeid and similar bases. Position is notional.', source: ['dod'] },
-  ofek: { name: 'Ofek-type imaging satellite (Israel, retrograde LEO)', kind: 'leo', discipline: 'IMINT',
-    incDeg: 142, altKm: 500, pass: [52, 32], schematic: true,
-    note: 'Israel launches its reconnaissance satellites westward (retrograde) over the sea. Pass shown is notional.', source: ['ofek'] },
-  eo_comm: { name: 'Commercial imaging satellite (sun-synchronous)', kind: 'leo', discipline: 'IMINT',
-    incDeg: 97.5, altKm: 620, pass: [35, 31.5], schematic: true,
-    note: 'Planet / Maxar-type imagery is how the public sees damage at Nevatim, Natanz, Fordow etc.', source: ['sat'] },
 };
 
 export const DISCIPLINES = {
-  MASINT: { name: 'MASINT / OPIR', color: '#ffd36b', what: 'Measurement & signature intelligence — e.g. infrared launch detection from space.' },
   RADAR: { name: 'Radar tracking', color: '#8fb8ff', what: 'Active sensors: track, predict impact point, guide interceptors.' },
   SIGINT: { name: 'SIGINT', color: '#c4a3ff', what: 'Signals intelligence — intercepted communications and emissions; often the source of “hours of warning”.' },
   ELINT: { name: 'ELINT', color: '#b48cff', what: 'Electronic intelligence — locating radars to suppress air defences.' },

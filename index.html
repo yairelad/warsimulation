@@ -10,75 +10,55 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <h1>Iran ⇄ Israel missile exchanges, 2024–2026</h1>
-      <p>An educational replay built from public reporting</p>
-    </div>
-    <nav id="rounds" class="rounds" aria-label="Rounds"></nav>
-    <button id="guideBtn" class="btn ghost">Guide &amp; sources</button>
-  </header>
-  <p class="banner">
-    <strong>Illustrative.</strong> Totals come from public sources. Individual tracks, exact timings and how kills are split between interceptors are simulated to match those totals.
-    Sensor coverage and interceptor positions are schematic. This is not an operational tool.
-  </p>
+  <main class="app">
+    <!-- The map / globe fills the window; everything else floats over it. -->
+    <canvas id="map" aria-label="Map of missile tracks"></canvas>
+    <div id="tip" class="tip" hidden></div>
 
-  <main class="layout">
-    <aside class="panel left">
+    <header class="top glass" id="top">
+      <div class="brand">
+        <h1>Iran ⇄ Israel missile exchanges, 2024–2026</h1>
+        <p title="Totals come from public sources. Individual tracks, exact timings and how kills are split between interceptors are simulated to match those totals. Sensor coverage and interceptor positions are schematic.">
+          Illustrative replay from public reporting · not an operational tool</p>
+      </div>
+      <nav id="rounds" class="rounds" aria-label="Rounds"></nav>
+      <button id="guideBtn" class="btn ghost">Guide &amp; sources</button>
+    </header>
+
+    <div class="toolbar" id="toolbar">
+      <button class="btn drawerBtn" id="leftBtn" aria-pressed="true" title="Round panel ( [ )">☰ Round</button>
+      <div class="seg" id="viewSeg" role="group" aria-label="View">
+        <button data-v="globe" title="Globe (G)">Globe</button><button data-v="map" title="Flat map (G)">Map</button>
+      </div>
+      <div class="seg" id="presetSeg" role="group" aria-label="Area"></div>
+      <div class="find">
+        <input id="find" list="places" placeholder="Find a place or radar…" aria-label="Find a place">
+        <datalist id="places"></datalist>
+      </div>
+      <div class="pop">
+        <button class="btn" id="layersBtn" aria-expanded="false">Layers ▾</button>
+        <div class="popBody glass" id="layers" hidden></div>
+      </div>
+      <button class="btn drawerBtn right" id="rightBtn" aria-pressed="true" title="Intel panel ( ] )">Intel ☰</button>
+    </div>
+
+    <aside class="drawer left glass" id="leftDrawer" aria-label="Round">
       <section id="roundInfo"></section>
+      <section>
+        <h3>Waves <span class="hint">click to jump · hover to highlight</span></h3>
+        <ol id="waves" class="waves"></ol>
+      </section>
       <section>
         <h3>Reported figures</h3>
         <dl id="stats" class="stats"></dl>
       </section>
-      <section>
-        <h3>Waves <span class="hint">click to jump</span></h3>
-        <ol id="waves" class="waves"></ol>
-      </section>
     </aside>
 
-    <section class="center">
-      <div class="viewbar">
-        <div class="seg" id="viewSeg" role="group" aria-label="View">
-          <button data-v="globe">Globe</button><button data-v="map">Map</button>
-        </div>
-        <div class="seg" id="presetSeg" role="group" aria-label="Map area"></div>
-        <div class="find">
-          <input id="find" list="places" placeholder="Find a place or sensor…" aria-label="Find a place">
-          <datalist id="places"></datalist>
-        </div>
-        <div class="layerToggles" id="layers"></div>
-      </div>
-      <div class="stage">
-        <canvas id="map" aria-label="Map of missile tracks"></canvas>
-        <div id="tip" class="tip" hidden></div>
-        <div id="clock" class="clock"></div>
-        <div id="legend" class="legend"></div>
-        <div class="mapCtl" role="toolbar" aria-label="Map controls">
-          <button class="btn icon" id="zIn" title="Zoom in (+)">+</button>
-          <button class="btn icon" id="zOut" title="Zoom out (−)">−</button>
-          <button class="btn icon" id="zFit" title="Fit the round (0)">⤢</button>
-          <button class="btn" id="measure" title="Measure a distance (M): click two points" aria-pressed="false">Measure</button>
-          <button class="btn" id="follow" title="Camera follows the selected missile (F)" aria-pressed="false" disabled>Follow</button>
-        </div>
-        <div id="coords" class="coords"></div>
-        <div id="modeHint" class="modeHint" hidden></div>
-      </div>
-      <div class="transport">
-        <button id="play" class="btn primary" aria-label="Play">▶ Play</button>
-        <button id="restart" class="btn" title="Back to start">⟲</button>
-        <button id="next" class="btn" title="Jump to next wave">Next wave ⏭</button>
-        <label class="speed">Pace <select id="speed"></select></label>
-        <label class="chk"><input type="checkbox" id="skip" checked> Skip quiet periods</label>
-        <span class="keys">Space play · ← → step · +/− zoom · M measure · Esc clear</span>
-      </div>
-      <div id="timeline" class="timeline"></div>
-      <details class="profileWrap" open>
-        <summary class="ptitle">Altitude profile: ballistic missiles in flight against interceptor layers (schematic, square-root scale)</summary>
-        <canvas id="profile"></canvas>
-      </details>
-    </section>
-
-    <aside class="panel right">
+    <aside class="drawer right glass" id="rightDrawer" aria-label="Intel">
+      <section>
+        <h3>Selected</h3>
+        <div id="detail" class="detail"></div>
+      </section>
       <section>
         <h3>Kill chain <span class="hint">simulated tracks</span></h3>
         <div id="chain" class="chain"></div>
@@ -92,17 +72,47 @@
         <div id="feedFilter" class="chips"></div>
         <ol id="feed" class="feed"></ol>
       </section>
-      <section>
-        <h3>Selected</h3>
-        <div id="detail" class="detail"><p class="muted">Click a site, sensor, satellite or missile on the map.</p></div>
-      </section>
     </aside>
+
+    <div id="hud" class="hud">
+      <div id="clock" class="clock glass"></div>
+      <div id="modeHint" class="modeHint" hidden></div>
+    </div>
+
+    <div class="mapCtl" id="mapCtl" role="toolbar" aria-label="Map controls">
+      <button class="btn icon" id="zIn" title="Zoom in (+)">+</button>
+      <button class="btn icon" id="zOut" title="Zoom out (−)">−</button>
+      <button class="btn icon" id="zFit" title="Back to the area (0)">⤢</button>
+      <button class="btn icon" id="spin" title="Spin the globe (R)" aria-pressed="false">↻</button>
+      <button class="btn" id="measure" title="Measure a distance (M): click two points" aria-pressed="false">Measure</button>
+      <button class="btn" id="follow" title="Camera follows the selected missile (F)" aria-pressed="false" disabled>Follow</button>
+      <button class="btn" id="profileBtn" title="Altitude profile (P)" aria-pressed="false">Altitude</button>
+    </div>
+    <div id="profileWrap" class="profileWrap glass" hidden>
+      <div class="ptitle">Ballistic missiles in flight against interceptor layers (schematic, square-root scale)</div>
+      <canvas id="profile"></canvas>
+    </div>
+
+    <div class="dock glass" id="dock">
+      <div class="transport">
+        <button id="play" class="btn primary" aria-label="Play">▶ Play</button>
+        <button id="restart" class="btn" title="Back to start">⟲</button>
+        <button id="next" class="btn" title="Jump to next wave (N)">Next wave ⏭</button>
+        <label class="speed">Pace <select id="speed"></select></label>
+        <label class="chk"><input type="checkbox" id="skip" checked> Skip quiet periods</label>
+        <div id="legend" class="legend"></div>
+        <span id="coords" class="coords"></span>
+        <button class="btn sm" id="tlBtn" aria-pressed="true" title="Show or hide the timeline (T)">Timeline</button>
+      </div>
+      <div id="timeline" class="timeline"></div>
+    </div>
   </main>
 
   <div id="guide" class="guide" hidden>
     <div class="guideInner">
       <button id="guideClose" class="btn ghost close">Close</button>
       <div id="guideBody"></div>
+      <p class="src">Keys: Space play · ← → step (Shift: 1 h) · N next wave · G globe/map · + − zoom · 0 reset area · R spin · M measure · F follow · P altitude · T timeline · [ ] panels · 1–4 rounds · Esc clear</p>
     </div>
   </div>
 </body>

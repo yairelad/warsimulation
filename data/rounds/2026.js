@@ -136,7 +136,6 @@ export default {
   events: [
     { t: 0, tag: 'C2', text: 'US–Israeli strikes begin during nuclear negotiations; Supreme Leader Ali Khamenei is killed.', source: ['wiki_2026'] },
     { t: 60, tag: 'RADAR', text: 'Iran reportedly targets radar sites of US THAAD batteries in Jordan, the UAE and Saudi Arabia — at least one destroyed.', source: ['wiki_2026_tl'] },
-    { t: 182, tag: 'MASINT', text: 'Infrared satellites detect launches toward both Israel and the Gulf.', source: ['sbirs'] },
     { t: 1440, tag: 'ELINT', text: 'IDF says Chinese-made HQ-9B air defences around Tehran were knocked out (1 Mar).', source: ['wiki_2026_tl'] },
     { t: 5760, tag: 'RADAR', text: 'NATO intercepts an Iranian missile over Turkey; more follow on 9, 13 and 30 Mar.', source: ['wiki_2026_tr'] },
     { t: 12960, tag: 'OSINT', text: 'Mojtaba Khamenei named Supreme Leader (9 Mar).', source: ['wiki_2026'] },

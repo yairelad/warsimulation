@@ -135,7 +135,7 @@ export function buildTracks(round, systems) {
       const dur = fm.dur * (0.97 + rnd() * 0.06);
       const tr = {
         id: `${w.id}-${i}`, wave: w.id, weapon: w.weapon, dir: w.dir, side: weapon.side,
-        kind: fm.kind, from, to, rangeKm, t0, dur, apogee: fm.apogee || 0, cruiseAlt: fm.cruiseAlt || 0,
+        kind: fm.kind, origin: oid, from, to, rangeKm, t0, dur, apogee: fm.apogee || 0, cruiseAlt: fm.cruiseAlt || 0,
         fate: f.fate, siteId: f.site ? f.site.id : null, unlocated: f.fate === 'impact' && !f.site,
         interp: interpolator(from, to),
       };
@@ -160,7 +160,7 @@ export function buildTracks(round, systems) {
         tr.tEnd = t0 + dur;
         tr.endPos = to;
       }
-      computeDetection(tr, systems.SENSORS, rnd);
+      computeDetection(tr, systems.SENSORS);
       tracks.push(tr);
     });
   }
@@ -195,8 +195,7 @@ export function radarSees(s, pos, altKm) {
   return d <= horizon;
 }
 
-function computeDetection(tr, sensors, rnd) {
-  if (tr.kind === 'ballistic' && tr.side === 'IR') tr.irT = tr.t0 + 0.25 + rnd() * 0.35;
+function computeDetection(tr, sensors) {
   const steps = 80;
   for (let k = 0; k <= steps; k++) {
     const p = k / steps;
@@ -251,11 +250,10 @@ export const isDone = (tr, t) => t >= tr.tEnd;
 
 export function tally(tracks, t) {
   const r = { launched: 0, inFlight: 0, intercepted: 0, impacted: 0, notEngaged: 0, failed: 0,
-    detectedIR: 0, tracked: 0, engaged: 0, byInterceptor: {} };
+    tracked: 0, engaged: 0, byInterceptor: {} };
   for (const tr of tracks) {
     if (t < tr.t0) continue;
     r.launched++;
-    if (tr.irT != null && t >= tr.irT) r.detectedIR++;
     if (tr.trackT != null && t >= tr.trackT) r.tracked++;
     if (tr.fate === 'intercepted' && t >= tr.tI - tr.flyMin) r.engaged++;
     if (t < tr.tEnd) { r.inFlight++; continue; }
@@ -273,31 +271,9 @@ export function detections(tr, sensors, t) {
   if (!['boost', 'midcourse', 'terminal', 'failing'].includes(st.phase)) return [];
   const out = [];
   for (const [id, s] of Object.entries(sensors)) {
-    if (s.kind === 'opir') { if (tr.irT != null && t >= tr.irT && st.phase === 'boost') out.push(id); }
-    else if (s.kind === 'radar' && tr.side === 'IR' && radarSees(s, st.pos, st.altKm)) out.push(id);
+    if (s.kind === 'radar' && tr.side === 'IR' && radarSees(s, st.pos, st.altKm)) out.push(id);
   }
   return out;
-}
-
-// ---------- satellites (schematic circular orbits)
-const MU = 398600.4418, OMEGA_E = 360 / 86164; // deg per second
-/** Sub-satellite point of a LEO sensor at tMin, arranged to pass over sensor.pass at tRefMin. */
-export function satPosition(s, tMin, tRefMin) {
-  if (s.kind === 'opir') return { pos: [s.lon, s.lat], altKm: s.altKm };
-  const a = RE + s.altKm;
-  const periodS = 2 * Math.PI * Math.sqrt((a * a * a) / MU);
-  const i = s.incDeg * DEG;
-  const [lonT, latT] = s.pass;
-  const sinTh = Math.max(-1, Math.min(1, Math.sin(latT * DEG) / Math.sin(i)));
-  const th0 = Math.asin(sinTh);
-  const lonI0 = Math.atan2(Math.sin(th0) * Math.cos(i), Math.cos(th0)) / DEG;
-  const dt = (tMin - tRefMin) * 60;
-  const omega = lonT - lonI0; // RAAN at tRef in the Earth-fixed frame
-  const th = th0 + (2 * Math.PI * dt) / periodS;
-  const x = Math.cos(th), y = Math.sin(th) * Math.cos(i), z = Math.sin(th) * Math.sin(i);
-  const lat = Math.asin(z) / DEG;
-  const lon = (((Math.atan2(y, x) / DEG + omega - OMEGA_E * dt) % 360) + 540) % 360 - 180;
-  return { pos: [lon, lat], altKm: s.altKm, periodMin: periodS / 60 };
 }
 
 /** Time window of a round. */
