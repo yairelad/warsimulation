@@ -1,0 +1,16 @@
+# Render Blueprint: deploys this folder as a Static Site.
+# In Render: New + → Blueprint → pick this repo (or create a Static Site by hand with the same values).
+services:
+  - type: web
+    name: iran-israel-missile-sim
+    runtime: static
+    # Runs the data and simulation tests; the deploy fails if the data stops adding up.
+    buildCommand: npm test
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /vendor/*
+        name: Cache-Control
+        value: public, max-age=604800

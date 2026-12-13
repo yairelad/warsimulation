@@ -1,0 +1,27 @@
+// Public sources referenced by the data files. Ids are cited from every figure.
+// Where no stable URL is recorded, the publisher and document type are named instead.
+export const SOURCES = {
+  idf: { title: 'IDF spokesperson statements (per round)', publisher: 'Israel Defense Forces' },
+  hfc: { title: 'Home Front Command alert procedures', publisher: 'Israel Home Front Command' },
+  moh: { title: 'Casualty updates', publisher: 'Israel Ministry of Health' },
+  dod: { title: 'Press briefings and statements', publisher: 'US Department of Defense / CENTCOM' },
+  iaea: { title: 'Director General statements to the Board of Governors', publisher: 'IAEA' },
+  irgc: { title: 'IRGC / Iranian state media statements (claims)', publisher: 'IRGC, IRNA, Tasnim' },
+  wires: { title: 'Wire reporting', publisher: 'Reuters / AP / AFP' },
+  wsj_fail: { title: 'US officials on Iranian launch failures, April 2024', publisher: 'WSJ / ABC News (anonymous officials)' },
+  sat: { title: 'Commercial satellite imagery and analyst geolocation', publisher: 'Planet Labs, Maxar; analysts at CNS/Middlebury and others' },
+  csis: { title: 'Missile Threat / Missile Defense Project', publisher: 'CSIS', url: 'https://missilethreat.csis.org/' },
+  toi_numbers: { title: 'The Israel-Iran war by the numbers after 12 days of fighting', publisher: 'Times of Israel', url: 'https://www.timesofisrael.com/the-israel-iran-war-by-the-numbers-after-12-days-of-fighting/' },
+  aj_12days: { title: 'Visualising 12 days of the Israel-Iran conflict', publisher: 'Al Jazeera', url: 'https://www.aljazeera.com/news/2025/6/26/visualising-12-days-of-the-israel-iran-conflict' },
+  alma: { title: 'Summary of Iran-Israel war on the Israeli front (June 2025)', publisher: 'Alma Research Center', url: 'https://israel-alma.org/summary-of-iran-israel-war-on-the-israeli-front-operation-rising-lion-june-2025/' },
+  lwj: { title: 'Iranian drone and missile attacks against Israel (daily logs, June 2025)', publisher: "FDD's Long War Journal", url: 'https://www.longwarjournal.org/?p=124800' },
+  wiki_2026_tl: { title: 'Timeline of the 2026 Iran war', publisher: 'Wikipedia (summarises press reports)', url: 'https://en.wikipedia.org/wiki/Timeline_of_the_2026_Iran_war' },
+  wiki_2026: { title: '2026 Iran war', publisher: 'Wikipedia (summarises press reports)', url: 'https://en.wikipedia.org/wiki/2026_Iran_war' },
+  wiki_2026_cas: { title: 'Casualties of the 2026 Iran war', publisher: 'Wikipedia (summarises press reports)', url: 'https://en.wikipedia.org/wiki/Casualties_of_the_2026_Iran_war' },
+  wiki_2026_tr: { title: '2026 interceptions of Iranian missiles in Turkey', publisher: 'Wikipedia', url: 'https://en.wikipedia.org/wiki/2026_interceptions_of_Iranian_missiles_in_Turkey' },
+  mda: { title: 'Public fact sheets on AN/TPY-2, THAAD, Aegis BMD', publisher: 'US Missile Defense Agency' },
+  nato_kurecik: { title: 'NATO ballistic missile defence: Kürecik radar', publisher: 'NATO' },
+  iai_rafael: { title: 'Arrow, Green Pine, David’s Sling, Iron Dome product information', publisher: 'IAI / Elta / Rafael' },
+  sbirs: { title: 'SBIRS / OPIR fact sheets', publisher: 'US Space Force' },
+  ofek: { title: 'Ofek reconnaissance satellite launches', publisher: 'Israel MoD / IAI' },
+};

@@ -1,0 +1,10 @@
+{
+  "name": "iran-israel-missile-sim",
+  "private": true,
+  "type": "module",
+  "description": "Educational simulation of the Iran-Israel missile exchanges (2024-2026) from public reporting.",
+  "scripts": {
+    "test": "node --test test/",
+    "start": "node server.mjs"
+  }
+}
